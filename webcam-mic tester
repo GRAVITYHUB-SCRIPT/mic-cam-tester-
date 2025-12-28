@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hardware Tester Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .video-container {
+            position: relative;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 16 / 9;
+        }
+        #previewVideo, #playbackVideo, #audioOnlyPlaceholder {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .mirror {
+            transform: scaleX(-1);
+        }
+        .meter-bar {
+            transition: width 0.05s ease-out;
+        }
+        .tab-active {
+            border-bottom: 3px solid #3b82f6;
+            color: #3b82f6;
+        }
+        .recording-pulse {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+    <div class="max-w-5xl mx-auto px-4 py-8">
+        <header class="mb-8 text-center">
+            <h1 class="text-4xl font-extrabold tracking-tight mb-2 bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">
+                Device Check
+            </h1>
+            <p class="text-slate-400">Verify your hardware configuration before your next meeting</p>
+        </header>
+
+        <!-- Tab Navigation -->
+        <div class="flex justify-center border-b border-slate-800 mb-8 overflow-x-auto">
+            <button onclick="switchTab('camera')" id="tab-camera" class="px-6 py-3 font-medium transition-all tab-active whitespace-nowrap">1. Camera Test</button>
+            <button onclick="switchTab('audio')" id="tab-audio" class="px-6 py-3 font-medium transition-all text-slate-500 hover:text-slate-300 whitespace-nowrap">2. Mic Test</button>
+            <button onclick="switchTab('record')" id="tab-record" class="px-6 py-3 font-medium transition-all text-slate-500 hover:text-slate-300 whitespace-nowrap">3. Test Recording</button>
+        </div>
+
+        <!-- Section 1: Camera -->
+        <div id="section-camera" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="md:col-span-3">
+                    <div class="video-container shadow-2xl border border-slate-800">
+                        <video id="previewVideo" class="mirror" autoplay playsinline muted></video>
+                    </div>
+                </div>
+                <div class="bg-slate-900 p-6 rounded-xl border border-slate-800">
+                    <h3 class="text-lg font-bold mb-4 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Camera Settings
+                    </h3>
+                    <div class="space-y-4">
+                        <p class="text-sm text-slate-400">Ensure your lighting is even and your camera is at eye level.</p>
+                        <button onclick="switchTab('audio')" class="w-full bg-blue-600 hover:bg-blue-500 py-2 rounded-lg font-semibold transition-colors">
+                            Next: Test Mic →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Audio -->
+        <div id="section-audio" class="hidden space-y-6">
+            <div class="max-w-2xl mx-auto bg-slate-900 p-8 rounded-2xl border border-slate-800 shadow-xl">
+                <h3 class="text-2xl font-bold mb-6 text-center">Microphone Calibration</h3>
+                
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-400 mb-2">Selected Input</label>
+                        <select id="micSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                            <option value="">Searching for microphones...</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-400">Live Input Level</span>
+                            <span id="volLabel" class="text-blue-400 font-mono">0%</span>
+                        </div>
+                        <div class="h-6 bg-slate-800 rounded-full overflow-hidden border border-slate-700 p-1">
+                            <div id="audioMeter" class="meter-bar h-full bg-gradient-to-r from-emerald-500 to-blue-500 w-0 rounded-full"></div>
+                        </div>
+                        <p class="text-xs text-slate-500 text-center italic">Speak normally to see the bar move.</p>
+                    </div>
+
+                    <div class="pt-4">
+                        <button onclick="switchTab('record')" class="w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold transition-all transform hover:scale-[1.02]">
+                            Continue to Recording Test
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Recording -->
+        <div id="section-record" class="hidden space-y-6">
+            <!-- Mode Selection -->
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-wrap gap-4 items-center justify-center mb-6">
+                <span class="text-sm font-bold text-slate-400 uppercase tracking-widest">Recording Mode:</span>
+                <div class="flex bg-slate-800 rounded-lg p-1">
+                    <button onclick="setRecordMode('both')" id="mode-both" class="px-4 py-2 rounded-md text-xs font-bold transition-all bg-blue-600 text-white">CAM + MIC</button>
+                    <button onclick="setRecordMode('cam')" id="mode-cam" class="px-4 py-2 rounded-md text-xs font-bold transition-all text-slate-400 hover:text-slate-200">CAM ONLY</button>
+                    <button onclick="setRecordMode('mic')" id="mode-mic" class="px-4 py-2 rounded-md text-xs font-bold transition-all text-slate-400 hover:text-slate-200">MIC ONLY</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Recording Side -->
+                <div class="space-y-4">
+                    <div class="video-container border-2 border-slate-800">
+                        <video id="recordPreview" class="mirror" autoplay playsinline muted></video>
+                        <!-- Mic only visualizer placeholder -->
+                        <div id="audioOnlyPlaceholder" class="hidden bg-slate-900 flex flex-col items-center justify-center text-blue-400">
+                            <svg class="w-20 h-20 animate-pulse" fill="currentColor" viewBox="0 0 20 20"><path d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z"></path></svg>
+                            <span class="mt-4 font-mono text-sm uppercase tracking-widest">Audio Recording Only</span>
+                        </div>
+                        
+                        <div id="recordingIndicator" class="absolute top-4 right-4 flex items-center bg-red-600/90 px-3 py-1 rounded-full hidden">
+                            <div class="w-2 h-2 bg-white rounded-full mr-2 recording-pulse"></div>
+                            <span class="text-xs font-bold uppercase tracking-wider">REC</span>
+                        </div>
+                    </div>
+                    <button id="recordBtn" class="w-full bg-red-600 hover:bg-red-700 py-4 rounded-xl font-bold flex items-center justify-center space-x-2 transition-all">
+                        <span id="recordDot" class="w-3 h-3 bg-white rounded-full hidden"></span>
+                        <span id="recordText">Start Test Recording</span>
+                    </button>
+                </div>
+
+                <!-- Playback Side -->
+                <div id="playbackSection" class="opacity-50 pointer-events-none transition-opacity duration-500">
+                    <div class="video-container border-2 border-slate-800 bg-slate-900">
+                        <video id="playbackVideo" controls></video>
+                    </div>
+                    <div class="mt-4 p-4 bg-slate-900 border border-slate-800 rounded-xl flex justify-between items-center">
+                        <div>
+                            <h4 class="font-bold text-blue-400">Review Results</h4>
+                            <p id="reviewSubtext" class="text-xs text-slate-500">Review your recording.</p>
+                        </div>
+                        <a id="downloadBtn" class="bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-lg text-sm font-medium flex items-center cursor-pointer">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Save Clip
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI Notification Center -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-white text-slate-900 px-6 py-3 rounded-2xl shadow-2xl transform translate-y-32 transition-all duration-300 opacity-0 pointer-events-none font-bold text-sm z-50">
+        <span id="toastMsg"></span>
+    </div>
+
+    <script>
+        const previewVideo = document.getElementById('previewVideo');
+        const recordPreview = document.getElementById('recordPreview');
+        const playbackVideo = document.getElementById('playbackVideo');
+        const audioOnlyPlaceholder = document.getElementById('audioOnlyPlaceholder');
+        const micSelect = document.getElementById('micSelect');
+        const audioMeter = document.getElementById('audioMeter');
+        const volLabel = document.getElementById('volLabel');
+        const recordBtn = document.getElementById('recordBtn');
+        const recordText = document.getElementById('recordText');
+        const recordDot = document.getElementById('recordDot');
+        const recordingIndicator = document.getElementById('recordingIndicator');
+        const playbackSection = document.getElementById('playbackSection');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const reviewSubtext = document.getElementById('reviewSubtext');
+
+        let stream;
+        let mediaRecorder;
+        let recordedChunks = [];
+        let audioContext;
+        let analyser;
+        let dataArray;
+        let recordMode = 'both'; // 'both', 'cam', 'mic'
+
+        // GitHub Pages / HTTPS Check
+        if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') {
+            alert('Camera/Mic access requires a secure connection (HTTPS).');
+        }
+
+        // Tab Management
+        function switchTab(tabId) {
+            ['camera', 'audio', 'record'].forEach(id => {
+                const section = document.getElementById(`section-${id}`);
+                const tab = document.getElementById(`tab-${id}`);
+                if(section) section.classList.add('hidden');
+                if(tab) {
+                    tab.classList.remove('tab-active');
+                    tab.classList.add('text-slate-500');
+                }
+            });
+
+            const activeSection = document.getElementById(`section-${tabId}`);
+            const activeTab = document.getElementById(`tab-${tabId}`);
+            if(activeSection) activeSection.classList.remove('hidden');
+            if(activeTab) {
+                activeTab.classList.add('tab-active');
+                activeTab.classList.remove('text-slate-500');
+            }
+
+            if (tabId === 'record' && stream) {
+                recordPreview.srcObject = stream;
+                updateRecordingPreviewVisibility();
+            }
+        }
+
+        function setRecordMode(mode) {
+            recordMode = mode;
+            ['both', 'cam', 'mic'].forEach(m => {
+                const btn = document.getElementById(`mode-${m}`);
+                if(btn) {
+                    btn.classList.remove('bg-blue-600', 'text-white');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+            const activeBtn = document.getElementById(`mode-${mode}`);
+            if(activeBtn) {
+                activeBtn.classList.remove('text-slate-400');
+                activeBtn.classList.add('bg-blue-600', 'text-white');
+            }
+            
+            updateRecordingPreviewVisibility();
+            showToast(`Mode: ${mode.toUpperCase()}`);
+        }
+
+        function updateRecordingPreviewVisibility() {
+            if (recordMode === 'mic') {
+                recordPreview.classList.add('hidden');
+                audioOnlyPlaceholder.classList.remove('hidden');
+            } else {
+                recordPreview.classList.remove('hidden');
+                audioOnlyPlaceholder.classList.add('hidden');
+            }
+        }
+
+        // Initialize Devices
+        async function init() {
+            try {
+                // Constraints optimized for quality
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 1280 }, 
+                        height: { ideal: 720 },
+                        facingMode: "user"
+                    }, 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    }
+                });
+                
+                previewVideo.srcObject = stream;
+                
+                await getDevices();
+                setupAudioAnalysis(stream);
+
+                // Listen for device changes (unplugging/plugging in)
+                navigator.mediaDevices.ondevicechange = getDevices;
+
+            } catch (err) {
+                showToast("⚠️ Permission Denied or Device Busy");
+                console.error("Initialization error:", err);
+            }
+        }
+
+        async function getDevices() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const audioInputs = devices.filter(device => device.kind === 'audioinput');
+                
+                const currentId = micSelect.value;
+                micSelect.innerHTML = audioInputs.map(device => 
+                    `<option value="${device.deviceId}" ${device.deviceId === currentId ? 'selected' : ''}>
+                        ${device.label || `Microphone ${micSelect.length + 1}`}
+                    </option>`
+                ).join('');
+                
+                if (!micSelect.innerHTML) {
+                    micSelect.innerHTML = '<option value="">No microphones found</option>';
+                }
+            } catch (e) {
+                console.error("Error enumerating devices:", e);
+            }
+        }
+
+        micSelect.addEventListener('change', async () => {
+            if (!micSelect.value) return;
+
+            const videoTracks = stream.getVideoTracks();
+            const newAudioConstraints = {
+                audio: { deviceId: { exact: micSelect.value } },
+                video: false
+            };
+
+            try {
+                const newAudioStream = await navigator.mediaDevices.getUserMedia(newAudioConstraints);
+                stream.getAudioTracks().forEach(track => track.stop());
+                
+                stream = new MediaStream([videoTracks[0], newAudioStream.getAudioTracks()[0]]);
+                previewVideo.srcObject = stream;
+                recordPreview.srcObject = stream;
+                setupAudioAnalysis(stream);
+                showToast("✅ Mic Switched");
+            } catch (err) {
+                showToast("❌ Mic Switch Failed");
+                console.error(err);
+            }
+        });
+
+        function setupAudioAnalysis(stream) {
+            try {
+                if (audioContext) audioContext.close();
+                
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                const source = audioContext.createMediaStreamSource(stream);
+                source.connect(analyser);
+                analyser.fftSize = 256;
+                
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+                const updateMeter = () => {
+                    if (!analyser) return;
+                    analyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                    const volume = Math.min(100, (sum / dataArray.length / 128) * 100);
+                    
+                    audioMeter.style.width = volume + '%';
+                    volLabel.innerText = Math.round(volume) + '%';
+                    requestAnimationFrame(updateMeter);
+                };
+                updateMeter();
+            } catch (e) {
+                console.warn("Audio Context failed to start (interaction required):", e);
+            }
+        }
+
+        recordBtn.addEventListener('click', () => {
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+                mediaRecorder.stop();
+            } else {
+                startRecording();
+            }
+        });
+
+        function getSupportedMimeType() {
+            const types = [
+                'video/webm;codecs=vp9,opus',
+                'video/webm;codecs=vp8,opus',
+                'video/webm',
+                'video/mp4'
+            ];
+            for (let type of types) {
+                if (MediaRecorder.isTypeSupported(type)) return type;
+            }
+            return '';
+        }
+
+        function startRecording() {
+            recordedChunks = [];
+            
+            let recorderStream;
+            const videoTracks = stream.getVideoTracks();
+            const audioTracks = stream.getAudioTracks();
+
+            if (recordMode === 'both') {
+                recorderStream = new MediaStream([...videoTracks, ...audioTracks]);
+                reviewSubtext.innerText = "Check audio/video sync.";
+            } else if (recordMode === 'cam') {
+                recorderStream = new MediaStream([...videoTracks]);
+                reviewSubtext.innerText = "Camera only recording.";
+            } else {
+                recorderStream = new MediaStream([...audioTracks]);
+                reviewSubtext.innerText = "Audio only recording.";
+            }
+
+            try {
+                const options = { mimeType: getSupportedMimeType() };
+                mediaRecorder = new MediaRecorder(recorderStream, options);
+
+                mediaRecorder.ondataavailable = (e) => { 
+                    if (e.data.size > 0) recordedChunks.push(e.data); 
+                };
+
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType });
+                    const url = URL.createObjectURL(blob);
+                    
+                    playbackVideo.src = url;
+                    downloadBtn.href = url;
+                    
+                    // Dynamic extension based on mimeType
+                    const ext = mediaRecorder.mimeType.includes('mp4') ? 'mp4' : 'webm';
+                    downloadBtn.download = `test-${recordMode}-${Date.now()}.${ext}`;
+                    
+                    playbackSection.classList.remove('opacity-50', 'pointer-events-none');
+                    setUIState(false);
+                    showToast("Recording Complete");
+                };
+
+                mediaRecorder.start();
+                setUIState(true);
+            } catch (e) {
+                showToast("❌ Recording Error");
+                console.error(e);
+            }
+        }
+
+        function setUIState(isRecording) {
+            if (isRecording) {
+                recordBtn.classList.replace('bg-red-600', 'bg-slate-800');
+                recordText.innerText = "Stop Recording";
+                recordDot.classList.remove('hidden');
+                recordingIndicator.classList.remove('hidden');
+            } else {
+                recordBtn.classList.replace('bg-slate-800', 'bg-red-600');
+                recordText.innerText = "Start Test Recording";
+                recordDot.classList.add('hidden');
+                recordingIndicator.classList.add('hidden');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            if (toastMsg) toastMsg.innerText = msg;
+            if (toast) {
+                toast.classList.remove('translate-y-32', 'opacity-0');
+                setTimeout(() => toast.classList.add('translate-y-32', 'opacity-0'), 2500);
+            }
+        }
+
+        // Auto-init on load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
